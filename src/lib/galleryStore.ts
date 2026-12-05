@@ -142,6 +142,15 @@ async function deleteIndexedDbPhoto(id: string): Promise<void> {
   });
 }
 
+async function hashBlobHex(blob: Blob): Promise<string> {
+  const buf = await blob.arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(digest))
+    .slice(0, 10)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 /**
  * Compresses large DSLR/phone photos client-side to WebP (max 1600px) so 50-100 images
  * load fast for guests and fit comfortably within free-tier storage limits.
@@ -150,7 +159,7 @@ export async function compressImageToWebP(
   file: File,
   maxDimension = 1600,
   quality = 0.84
-): Promise<{ blob: Blob; dataUrl: string }> {
+): Promise<{ blob: Blob; dataUrl: string; hash: string }> {
   const bitmapUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -191,13 +200,16 @@ export async function compressImageToWebP(
       reader.readAsDataURL(blob);
     });
 
-    return { blob, dataUrl };
+    const hash = await hashBlobHex(blob);
+    return { blob, dataUrl, hash };
   } finally {
     URL.revokeObjectURL(bitmapUrl);
   }
 }
 
-export async function loadGalleryPhotos(): Promise<StoredGalleryPhoto[]> {
+export async function loadGalleryPhotos(options?: {
+  throwOnCloudError?: boolean;
+}): Promise<StoredGalleryPhoto[]> {
   const supabase = getSupabaseClient();
 
   if (supabase) {
@@ -206,6 +218,12 @@ export async function loadGalleryPhotos(): Promise<StoredGalleryPhoto[]> {
       .select('id, url, storage_path, caption, sort_order')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
+
+    if (error && options?.throwOnCloudError) {
+      throw new Error(
+        error.message || 'Could not load photos from Supabase gallery_photos table.'
+      );
+    }
 
     if (!error && data) {
       const cloudPhotos: StoredGalleryPhoto[] = data.map((row, idx) => ({
@@ -279,24 +297,46 @@ export async function uploadGalleryPhoto(
   file: File,
   caption: string,
   sortOrder: number
-): Promise<StoredGalleryPhoto> {
+): Promise<{ photo: StoredGalleryPhoto; duplicate: boolean }> {
   const cleanCaption = sanitizeText(
     caption || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
     120
   );
-  const { blob, dataUrl } = await compressImageToWebP(file);
+  const { blob, dataUrl, hash } = await compressImageToWebP(file);
   const supabase = getSupabaseClient();
 
   if (supabase && isSupabaseConfigured) {
-    const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
-    const storagePath = `photos/${fileId}`;
+    const storagePath = `photos/${hash}.webp`;
+
+    // Prevent uploading the exact same image content twice
+    const { data: existingRows } = await supabase
+      .from('gallery_photos')
+      .select('id, url, storage_path, caption, sort_order')
+      .eq('storage_path', storagePath)
+      .limit(1);
+
+    if (existingRows && existingRows.length > 0) {
+      const existing = existingRows[0];
+      return {
+        duplicate: true,
+        photo: {
+          id: String(existing.id),
+          src: String(existing.url),
+          storagePath: String(existing.storage_path),
+          caption: existing.caption ? String(existing.caption) : '',
+          alt: existing.caption ? String(existing.caption) : 'Wedding celebration moment',
+          sortOrder: Number(existing.sort_order),
+          source: 'supabase',
+        },
+      };
+    }
 
     const { error: uploadErr } = await supabase.storage
       .from(BUCKET_NAME)
       .upload(storagePath, blob, {
         contentType: 'image/webp',
         cacheControl: '31536000',
-        upsert: false,
+        upsert: true,
       });
 
     if (uploadErr) {
@@ -324,18 +364,28 @@ export async function uploadGalleryPhoto(
     }
 
     return {
-      id: String(inserted.id),
-      src: String(inserted.url),
-      storagePath: String(inserted.storage_path),
-      caption: inserted.caption ? String(inserted.caption) : '',
-      alt: inserted.caption ? String(inserted.caption) : 'Wedding celebration moment',
-      sortOrder: Number(inserted.sort_order),
-      source: 'supabase',
+      duplicate: false,
+      photo: {
+        id: String(inserted.id),
+        src: String(inserted.url),
+        storagePath: String(inserted.storage_path),
+        caption: inserted.caption ? String(inserted.caption) : '',
+        alt: inserted.caption ? String(inserted.caption) : 'Wedding celebration moment',
+        sortOrder: Number(inserted.sort_order),
+        source: 'supabase',
+      },
     };
   }
 
+  // Prevent duplicate uploads in local IndexedDB mode too
+  const existingLocal = await getIndexedDbPhotos();
+  const match = existingLocal.find((p) => p.id === `local-${hash}`);
+  if (match) {
+    return { duplicate: true, photo: match };
+  }
+
   const localPhoto: StoredGalleryPhoto = {
-    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: `local-${hash}`,
     src: dataUrl,
     caption: cleanCaption,
     alt: cleanCaption || 'Wedding celebration moment',
@@ -344,7 +394,7 @@ export async function uploadGalleryPhoto(
   };
 
   await putIndexedDbPhoto(localPhoto);
-  return localPhoto;
+  return { duplicate: false, photo: localPhoto };
 }
 
 export async function updateGalleryPhotoCaption(

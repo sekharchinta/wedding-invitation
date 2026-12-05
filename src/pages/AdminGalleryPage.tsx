@@ -65,13 +65,20 @@ export function AdminGalleryPage() {
   useEffect(() => {
     if (!unlocked) return;
     let active = true;
-    loadGalleryPhotos()
+    loadGalleryPhotos({ throwOnCloudError: true })
       .then((list) => {
         if (!active) return;
         setPhotos(list);
         const map: Record<string, string> = {};
         for (const p of list) map[p.id] = p.caption;
         setEditingCaptions(map);
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMessage(
+            err instanceof Error ? err.message : 'Unable to load gallery photos.'
+          );
+        }
       })
       .finally(() => {
         if (active) setLoadingPhotos(false);
@@ -118,24 +125,42 @@ export function AdminGalleryPage() {
 
     let nextOrder = photos.length > 0 ? Math.max(...photos.map((p) => p.sortOrder)) + 1 : 0;
     const added: StoredGalleryPhoto[] = [];
+    let duplicateCount = 0;
 
     try {
       for (let i = 0; i < imageFiles.length; i += 1) {
         const file = imageFiles[i];
-        const uploaded = await uploadGalleryPhoto(file, '', nextOrder);
-        nextOrder += 1;
-        added.push(uploaded);
+        const result = await uploadGalleryPhoto(file, '', nextOrder);
+        if (result.duplicate) {
+          duplicateCount += 1;
+        } else {
+          nextOrder += 1;
+          added.push(result.photo);
+        }
         setUploadProgress({ done: i + 1, total: imageFiles.length });
       }
-      setPhotos((prev) => [...prev, ...added]);
-      setEditingCaptions((prev) => {
-        const next = { ...prev };
-        for (const item of added) next[item.id] = item.caption;
-        return next;
-      });
-      setStatusMessage(
-        `Added ${added.length} ${added.length === 1 ? 'photo' : 'photos'} to the gallery.`
-      );
+      if (added.length > 0) {
+        setPhotos((prev) => [...prev, ...added]);
+        setEditingCaptions((prev) => {
+          const next = { ...prev };
+          for (const item of added) next[item.id] = item.caption;
+          return next;
+        });
+      }
+
+      if (added.length > 0 && duplicateCount > 0) {
+        setStatusMessage(
+          `Added ${added.length} new photo(s); skipped ${duplicateCount} duplicate(s) already in gallery.`
+        );
+      } else if (added.length > 0) {
+        setStatusMessage(
+          `Added ${added.length} ${added.length === 1 ? 'photo' : 'photos'} to the gallery.`
+        );
+      } else if (duplicateCount > 0) {
+        setStatusMessage(
+          `Skipped ${duplicateCount} duplicate ${duplicateCount === 1 ? 'photo' : 'photos'} already in the gallery.`
+        );
+      }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
