@@ -41,6 +41,11 @@ create table if not exists public.gallery_photos (
 
 alter table public.gallery_photos enable row level security;
 
+-- Grant explicit table privileges for Supabase publishable / anon & authenticated roles
+grant usage on schema public to anon, authenticated;
+grant select on table public.gallery_photos to anon, authenticated;
+grant insert, update, delete on table public.gallery_photos to authenticated;
+
 -- Public invitation guests can read gallery photos
 drop policy if exists "Public gallery rows read" on public.gallery_photos;
 create policy "Public gallery rows read"
