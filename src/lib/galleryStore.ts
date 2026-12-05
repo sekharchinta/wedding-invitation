@@ -19,28 +19,59 @@ const LOCAL_ADMIN_FALLBACK = 'jagadish-padmini-2026';
 export const ADMIN_CONFIG_EMAIL =
   (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim() || '';
 
+interface GalleryManifestEntry {
+  supabaseId?: string;
+  fileName: string;
+  caption?: string;
+  sortOrder?: number;
+}
+
 const STATIC_ASSETS = import.meta.glob<string>(
   '../assets/gallery/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP}',
   { eager: true, import: 'default' }
 );
 
-function getStaticGalleryPhotos(): StoredGalleryPhoto[] {
-  const fromFolder = Object.entries(STATIC_ASSETS)
+const STATIC_MANIFEST_MODULES = import.meta.glob<GalleryManifestEntry[]>(
+  '../assets/gallery/manifest.json',
+  { eager: true, import: 'default' }
+);
+
+function getStaticGalleryPhotos(cloudIds: Set<string>): StoredGalleryPhoto[] {
+  const manifestList = Object.values(STATIC_MANIFEST_MODULES)[0] || [];
+  const manifestByFile = new Map<string, GalleryManifestEntry>();
+  for (const entry of manifestList) {
+    manifestByFile.set(entry.fileName, entry);
+  }
+
+  const fromFolder: StoredGalleryPhoto[] = [];
+
+  Object.entries(STATIC_ASSETS)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([filePath, url], idx) => {
+    .forEach(([filePath, url], idx) => {
       const fileName = filePath.split('/').pop() || `Moment ${idx + 1}`;
-      const cleanCaption = fileName
+      const manifestEntry = manifestByFile.get(fileName);
+
+      // Avoid showing duplicates when a photo exists in both Supabase and src/assets/gallery/
+      if (manifestEntry?.supabaseId && cloudIds.has(manifestEntry.supabaseId)) {
+        return;
+      }
+
+      const fallbackCaption = fileName
+        .replace(/^\d+-/, '')
+        .replace(/-[a-f0-9]{6}(?=\.[^.]+$)/i, '')
         .replace(/\.[^.]+$/, '')
         .replace(/[-_]+/g, ' ')
         .trim();
-      return {
+
+      const caption = manifestEntry?.caption ?? fallbackCaption;
+      fromFolder.push({
         id: `static-${idx}-${fileName}`,
         src: url,
-        caption: cleanCaption,
-        alt: cleanCaption || `Wedding moment ${idx + 1}`,
-        sortOrder: idx,
-        source: 'static' as const,
-      };
+        caption,
+        alt: caption || `Wedding moment ${idx + 1}`,
+        sortOrder: manifestEntry?.sortOrder ?? idx,
+        source: 'static',
+      });
     });
 
   const fromConfig = weddingConfig.gallery.images.map((img, idx) => ({
@@ -167,7 +198,6 @@ export async function compressImageToWebP(
 }
 
 export async function loadGalleryPhotos(): Promise<StoredGalleryPhoto[]> {
-  const staticPhotos = getStaticGalleryPhotos();
   const supabase = getSupabaseClient();
 
   if (supabase) {
@@ -187,10 +217,13 @@ export async function loadGalleryPhotos(): Promise<StoredGalleryPhoto[]> {
         sortOrder: Number(row.sort_order ?? idx),
         source: 'supabase',
       }));
+      const cloudIds = new Set(cloudPhotos.map((p) => p.id));
+      const staticPhotos = getStaticGalleryPhotos(cloudIds);
       return [...cloudPhotos, ...staticPhotos];
     }
   }
 
+  const staticPhotos = getStaticGalleryPhotos(new Set());
   const localPhotos = await getIndexedDbPhotos();
   return [...localPhotos, ...staticPhotos];
 }

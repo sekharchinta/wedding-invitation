@@ -34,6 +34,13 @@ Because Vercel hosts a static React frontend, photos uploaded in a browser witho
 1. Place your compressed `.jpg` or `.webp` photos directly inside `src/assets/gallery/`.
 2. Commit and `git push` to GitHub — Vercel will automatically rebuild and serve all 50–100 photos globally over its CDN in the stepped Polaroid carousel.
 
+#### Option C — Archive / Sync Supabase Photos into `src/assets/gallery/`
+Whenever you want a permanent Git backup of photos uploaded via `/admin` into Supabase:
+```bash
+npm run sync:gallery
+```
+This downloads any new Supabase gallery photos into `src/assets/gallery/` and updates `src/assets/gallery/manifest.json` (deduplicated automatically so photos never appear twice).
+
 #### Option B — Free Supabase Cloud Gallery (Upload/Caption/Delete Live from `/admin`)
 Supabase's free tier includes **1 GB storage** (50–100 WebP-compressed photos take only **~20–40 MB**) plus real password authentication:
 1. Create a free project on [Supabase](https://supabase.com).
