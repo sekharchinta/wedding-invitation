@@ -8,8 +8,23 @@ import { EventsSection } from './sections/EventsSection';
 import { GallerySection } from './sections/GallerySection';
 import { VenueSection } from './sections/VenueSection';
 import { ClosingSection } from './sections/ClosingSection';
+import { AdminGalleryPage } from './pages/AdminGalleryPage';
+
+function isAdminRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  return path === '/admin' || window.location.hash === '#/admin';
+}
 
 export function App() {
+  if (isAdminRoute()) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <AdminGalleryPage />
+      </MotionConfig>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-ivory text-body">

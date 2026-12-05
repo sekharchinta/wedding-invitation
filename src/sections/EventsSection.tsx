@@ -21,7 +21,7 @@ export function EventsSection() {
         <SectionHeading
           eyebrow="Celebrations"
           heading="Wedding Schedule"
-          subtitle="We joyfully invite you to join our families for dinner and the auspicious Sumuhurtham ceremony."
+          subtitle="From the auspicious morning rituals and Haldi to our evening feast and sacred Sumuhurtham."
         />
 
         <div className={gridClass}>

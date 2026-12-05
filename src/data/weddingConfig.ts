@@ -113,7 +113,7 @@ export const weddingConfig: WeddingConfig = {
     groomName: 'Jagadish',
     brideHonorific: 'Chi.La.Sow.',
     brideName: 'Padmini',
-    groomParents: 'Youngest son of Mr. Malladi Kanakaraju & Smt. Santha Kumari',
+    groomParents: 'S/o Mr. Malladi Kanakaraju & Smt. Santha Kumari',
     brideParents: 'D/o. Sri Nagidi Bharatharaju & Smt. Chandrika',
     brideOrigin: 'Kakinada — Venkata Nagar',
     tagline: 'A celebration of love, family & forever',
@@ -169,6 +169,28 @@ export const weddingConfig: WeddingConfig = {
   },
 
   events: [
+    {
+      id: 'prewedding',
+      name: 'Pre-Wedding Ceremony',
+      subtitle: 'Morning Traditions',
+      date: 'Saturday, 12 December 2026',
+      startTime: 'Morning',
+      venue: 'At our residence, Antarvedi, Pallavapalem',
+      description:
+        'Auspicious morning rituals and family blessings welcoming the wedding day.',
+      icon: 'leaf',
+    },
+    {
+      id: 'haldi',
+      name: 'Haldi Event',
+      subtitle: 'Sacred Turmeric Blessing',
+      date: 'Saturday, 12 December 2026',
+      startTime: 'Morning (after Pre-Wedding Ceremony)',
+      venue: 'At our residence, Antarvedi, Pallavapalem',
+      description:
+        'Golden turmeric, fragrant flowers, and joyful blessings shared with loved ones.',
+      icon: 'flower',
+    },
     {
       id: 'dinner',
       name: 'Wedding Dinner',

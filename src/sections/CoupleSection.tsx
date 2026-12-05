@@ -66,9 +66,6 @@ export function CoupleSection() {
               {couple.brideParents && (
                 <p className="mx-auto mt-2 max-w-xs text-balance text-sm leading-relaxed text-muted sm:max-w-none">
                   {couple.brideParents}
-                  {couple.brideOrigin && (
-                    <span className="block">{couple.brideOrigin}</span>
-                  )}
                 </p>
               )}
             </div>

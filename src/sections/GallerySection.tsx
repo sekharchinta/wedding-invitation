@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
+import { loadGalleryPhotos, type StoredGalleryPhoto } from '../lib/galleryStore';
 import { SectionHeading } from '../components/SectionHeading';
 
 const DECORATIVE_CARDS = [
@@ -84,11 +85,83 @@ function DecorativeMotif({ type }: { type: (typeof DECORATIVE_CARDS)[number]['mo
   );
 }
 
+interface SlotStyle {
+  translateX: number;
+  scale: number;
+  zIndex: number;
+  opacity: number;
+}
+
+function getSlotStyle(offset: number, isCompact: boolean): SlotStyle {
+  const abs = Math.abs(offset);
+  const sign = offset < 0 ? -1 : 1;
+
+  if (abs === 0) {
+    return { translateX: 0, scale: 1, zIndex: 40, opacity: 1 };
+  }
+  if (abs === 1) {
+    return {
+      translateX: sign * (isCompact ? 54 : 152),
+      scale: 0.86,
+      zIndex: 30,
+      opacity: 1,
+    };
+  }
+  if (abs === 2) {
+    return {
+      translateX: sign * (isCompact ? 94 : 264),
+      scale: 0.73,
+      zIndex: 20,
+      opacity: 1,
+    };
+  }
+  return {
+    translateX: sign * (isCompact ? 124 : 348),
+    scale: 0.61,
+    zIndex: 10,
+    opacity: 1,
+  };
+}
+
 export function GallerySection() {
   const { gallery } = weddingConfig;
+  const [photos, setPhotos] = useState<StoredGalleryPhoto[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [isCompact, setIsCompact] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
-  const hasPhotos = gallery.enabled && gallery.images.length > 0;
+  useEffect(() => {
+    let active = true;
+    loadGalleryPhotos().then((loaded) => {
+      if (active) {
+        setPhotos(loaded);
+        setActiveIndex(0);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const updateWidth = () => setIsCompact(window.innerWidth < 768);
+    updateWidth();
+    window.addEventListener('resize', updateWidth, { passive: true });
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
+
+  const hasPhotos = photos.length > 0;
+
+  const goPrev = useCallback(() => {
+    if (photos.length <= 1) return;
+    setActiveIndex((prev) => (prev - 1 + photos.length) % photos.length);
+  }, [photos.length]);
+
+  const goNext = useCallback(() => {
+    if (photos.length <= 1) return;
+    setActiveIndex((prev) => (prev + 1) % photos.length);
+  }, [photos.length]);
 
   useEffect(() => {
     if (lightboxIndex === null || !hasPhotos) return;
@@ -97,21 +170,39 @@ export function GallerySection() {
       if (event.key === 'Escape') {
         setLightboxIndex(null);
       } else if (event.key === 'ArrowRight') {
-        setLightboxIndex((prev) =>
-          prev === null ? null : (prev + 1) % gallery.images.length
-        );
+        setLightboxIndex((prev) => (prev === null ? null : (prev + 1) % photos.length));
       } else if (event.key === 'ArrowLeft') {
         setLightboxIndex((prev) =>
-          prev === null
-            ? null
-            : (prev - 1 + gallery.images.length) % gallery.images.length
+          prev === null ? null : (prev - 1 + photos.length) % photos.length
         );
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxIndex, hasPhotos, gallery.images.length]);
+  }, [lightboxIndex, hasPhotos, photos.length]);
+
+  const visibleSlots = useMemo(() => {
+    if (!hasPhotos) return [];
+    const maxRadius = isCompact ? 2 : 3;
+    const radius = Math.min(maxRadius, Math.floor((photos.length - 1) / 2));
+
+    const offsets: number[] = [];
+    for (let o = -radius; o <= radius; o += 1) {
+      offsets.push(o);
+    }
+    // For exactly 2 photos, include +1 so both are visible side-by-side
+    if (photos.length === 2) {
+      offsets.push(1);
+    }
+
+    return offsets.map((offset) => {
+      const idx = (activeIndex + offset + photos.length) % photos.length;
+      return { offset, index: idx, photo: photos[idx] };
+    });
+  }, [hasPhotos, isCompact, photos, activeIndex]);
+
+  const activePhoto = hasPhotos ? photos[activeIndex] : null;
 
   return (
     <section
@@ -121,34 +212,118 @@ export function GallerySection() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
         <SectionHeading
-          eyebrow={gallery.eyebrow}
-          heading={hasPhotos ? 'Celebration Moments' : gallery.heading}
-          subtitle={gallery.decorativeSubheading}
+          eyebrow={hasPhotos ? 'Our Moments' : gallery.eyebrow}
+          heading={hasPhotos ? 'Celebration Gallery' : gallery.heading}
+          subtitle={
+            hasPhotos
+              ? 'Cherished memories and sacred moments captured with family and loved ones.'
+              : gallery.decorativeSubheading
+          }
         />
 
         {hasPhotos ? (
-          <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {gallery.images.map((image, idx) => (
-              <button
-                key={image.src}
-                type="button"
-                onClick={() => setLightboxIndex(idx)}
-                className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-gold/30 bg-ivory text-left"
-              >
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-                {image.caption && (
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/70 to-transparent px-4 py-3 text-xs text-ivory">
-                    {image.caption}
-                  </span>
-                )}
-              </button>
-            ))}
+          <div className="mt-10">
+            {/* Stepped Polaroid Coverflow Carousel */}
+            <div
+              className="relative mx-auto flex h-[320px] w-full max-w-5xl items-center justify-center overflow-hidden select-none sm:h-[420px] lg:h-[460px]"
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current === null) return;
+                const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+                const delta = endX - touchStartX.current;
+                touchStartX.current = null;
+                if (Math.abs(delta) > 40) {
+                  if (delta < 0) goNext();
+                  else goPrev();
+                }
+              }}
+              aria-roledescription="carousel"
+              aria-label="Wedding photo gallery"
+            >
+              {photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Previous photo"
+                  className="absolute left-1 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full border border-gold/40 bg-ivory/85 text-wine shadow-sm backdrop-blur-xs transition-all hover:bg-ivory hover:scale-105 sm:left-3"
+                >
+                  <ChevronLeft className="h-5 w-5" strokeWidth={1.6} />
+                </button>
+              )}
+
+              <div className="relative flex h-full w-full items-center justify-center">
+                {visibleSlots.map(({ offset, index, photo }) => {
+                  const slot = getSlotStyle(offset, isCompact);
+                  const isCenter = offset === 0;
+
+                  return (
+                    <button
+                      key={`${photo.id}-${offset}`}
+                      type="button"
+                      onClick={() => {
+                        if (isCenter) setLightboxIndex(index);
+                        else setActiveIndex(index);
+                      }}
+                      aria-label={
+                        isCenter
+                          ? `Open ${photo.caption || `photo ${index + 1}`} in full view`
+                          : `View ${photo.caption || `photo ${index + 1}`}`
+                      }
+                      style={{
+                        transform: `translate3d(${slot.translateX}px, 0, 0) scale(${slot.scale})`,
+                        zIndex: slot.zIndex,
+                        opacity: slot.opacity,
+                      }}
+                      className={`absolute w-[225px] origin-center rounded-[3px] border border-gold/30 bg-white p-2.5 pb-8 text-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[340px] sm:p-3.5 sm:pb-11 lg:w-[400px] ${
+                        isCenter
+                          ? 'cursor-zoom-in shadow-[0_22px_50px_-14px_rgba(40,39,36,0.35)]'
+                          : 'cursor-pointer shadow-[0_14px_30px_-14px_rgba(40,39,36,0.25)] hover:brightness-105'
+                      }`}
+                    >
+                      <div className="aspect-[4/3] w-full overflow-hidden bg-beige/40">
+                        <img
+                          src={photo.src}
+                          alt={photo.alt}
+                          loading={Math.abs(offset) <= 1 ? 'eager' : 'lazy'}
+                          decoding="async"
+                          draggable={false}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+
+                      <div className="mt-2.5 flex min-h-[1.35rem] items-center justify-center px-2 sm:mt-3">
+                        {isCenter && (
+                          <span className="truncate font-serif text-base italic text-wine sm:text-lg">
+                            {photo.caption || `Moment ${index + 1}`}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Next photo"
+                  className="absolute right-1 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full border border-gold/40 bg-ivory/85 text-wine shadow-sm backdrop-blur-xs transition-all hover:bg-ivory hover:scale-105 sm:right-3"
+                >
+                  <ChevronRight className="h-5 w-5" strokeWidth={1.6} />
+                </button>
+              )}
+            </div>
+
+            {/* Subtle editorial floor rule + counter */}
+            <div className="mx-auto mt-2 max-w-xl border-t border-gold/35 pt-4 text-center">
+              <p className="text-xs uppercase tracking-[0.24em] text-muted">
+                {activePhoto?.caption ? `${activePhoto.caption} • ` : ''}
+                {activeIndex + 1} of {photos.length}
+              </p>
+            </div>
           </div>
         ) : (
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -180,61 +355,58 @@ export function GallerySection() {
         )}
       </div>
 
-      {/* Accessible Lightbox for when real venue/detail images are supplied */}
+      {/* Accessible Full-View Lightbox */}
       {hasPhotos && lightboxIndex !== null && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Image preview"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/90 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/92 p-4 backdrop-blur-sm"
         >
           <button
             type="button"
             onClick={() => setLightboxIndex(null)}
             aria-label="Close image preview"
-            className="absolute right-5 top-5 inline-flex h-11 w-11 items-center justify-center rounded-full border border-ivory/25 bg-charcoal/60 text-ivory transition-colors hover:bg-charcoal"
+            className="absolute right-5 top-5 inline-flex h-11 w-11 items-center justify-center rounded-full border border-ivory/25 bg-charcoal/70 text-ivory transition-colors hover:bg-charcoal"
           >
             <X className="h-5 w-5" />
           </button>
 
-          {gallery.images.length > 1 && (
+          {photos.length > 1 && (
             <>
               <button
                 type="button"
                 onClick={() =>
-                  setLightboxIndex(
-                    (lightboxIndex - 1 + gallery.images.length) % gallery.images.length
-                  )
+                  setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length)
                 }
                 aria-label="Previous image"
-                className="absolute left-4 inline-flex h-11 w-11 items-center justify-center rounded-full border border-ivory/25 bg-charcoal/60 text-ivory hover:bg-charcoal"
+                className="absolute left-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-ivory/25 bg-charcoal/70 text-ivory hover:bg-charcoal sm:left-5"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  setLightboxIndex((lightboxIndex + 1) % gallery.images.length)
-                }
+                onClick={() => setLightboxIndex((lightboxIndex + 1) % photos.length)}
                 aria-label="Next image"
-                className="absolute right-4 inline-flex h-11 w-11 items-center justify-center rounded-full border border-ivory/25 bg-charcoal/60 text-ivory hover:bg-charcoal"
+                className="absolute right-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-ivory/25 bg-charcoal/70 text-ivory hover:bg-charcoal sm:right-5"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
             </>
           )}
 
-          <figure className="max-h-[85vh] max-w-4xl text-center">
+          <figure className="max-h-[86vh] max-w-4xl text-center">
             <img
-              src={gallery.images[lightboxIndex].src}
-              alt={gallery.images[lightboxIndex].alt}
-              className="max-h-[75vh] w-auto rounded-xl object-contain"
+              src={photos[lightboxIndex].src}
+              alt={photos[lightboxIndex].alt}
+              className="max-h-[75vh] w-auto rounded-lg border-4 border-white/95 object-contain shadow-2xl"
             />
-            {gallery.images[lightboxIndex].caption && (
-              <figcaption className="mt-3 text-sm text-ivory/85">
-                {gallery.images[lightboxIndex].caption}
-              </figcaption>
-            )}
+            <figcaption className="mt-3 font-serif text-lg italic text-ivory/90">
+              {photos[lightboxIndex].caption || `Moment ${lightboxIndex + 1}`}
+              <span className="ml-3 font-sans text-xs not-italic tracking-widest text-ivory/65">
+                ({lightboxIndex + 1} / {photos.length})
+              </span>
+            </figcaption>
           </figure>
         </div>
       )}
