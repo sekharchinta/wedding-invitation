@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
 import { loadGalleryPhotos, type StoredGalleryPhoto } from '../lib/galleryStore';
@@ -196,10 +196,19 @@ export function GallerySection() {
       offsets.push(1);
     }
 
-    return offsets.map((offset) => {
+    const seen = new Set<string>();
+    const slots: Array<{ offset: number; index: number; photo: StoredGalleryPhoto }> = [];
+
+    for (const offset of offsets) {
       const idx = (activeIndex + offset + photos.length) % photos.length;
-      return { offset, index: idx, photo: photos[idx] };
-    });
+      const photo = photos[idx];
+      if (!seen.has(photo.id)) {
+        seen.add(photo.id);
+        slots.push({ offset, index: idx, photo });
+      }
+    }
+
+    return slots;
   }, [hasPhotos, isCompact, photos, activeIndex]);
 
   const activePhoto = hasPhotos ? photos[activeIndex] : null;
@@ -254,55 +263,76 @@ export function GallerySection() {
               )}
 
               <div className="relative flex h-full w-full items-center justify-center">
-                {visibleSlots.map(({ offset, index, photo }) => {
-                  const slot = getSlotStyle(offset, isCompact);
-                  const isCenter = offset === 0;
+                <AnimatePresence initial={false}>
+                  {visibleSlots.map(({ offset, index, photo }) => {
+                    const slot = getSlotStyle(offset, isCompact);
+                    const isCenter = offset === 0;
 
-                  return (
-                    <button
-                      key={`${photo.id}-${offset}`}
-                      type="button"
-                      onClick={() => {
-                        if (isCenter) setLightboxIndex(index);
-                        else setActiveIndex(index);
-                      }}
-                      aria-label={
-                        isCenter
-                          ? `Open ${photo.caption || `photo ${index + 1}`} in full view`
-                          : `View ${photo.caption || `photo ${index + 1}`}`
-                      }
-                      style={{
-                        transform: `translate3d(${slot.translateX}px, 0, 0) scale(${slot.scale})`,
-                        zIndex: slot.zIndex,
-                        opacity: slot.opacity,
-                      }}
-                      className={`absolute w-[225px] origin-center rounded-[3px] border border-gold/30 bg-white p-2.5 pb-8 text-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[340px] sm:p-3.5 sm:pb-11 lg:w-[400px] ${
-                        isCenter
-                          ? 'cursor-zoom-in shadow-[0_22px_50px_-14px_rgba(40,39,36,0.35)]'
-                          : 'cursor-pointer shadow-[0_14px_30px_-14px_rgba(40,39,36,0.25)] hover:brightness-105'
-                      }`}
-                    >
-                      <div className="aspect-[4/3] w-full overflow-hidden bg-beige/40">
-                        <img
-                          src={photo.src}
-                          alt={photo.alt}
-                          loading={Math.abs(offset) <= 1 ? 'eager' : 'lazy'}
-                          decoding="async"
-                          draggable={false}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
+                    return (
+                      <motion.button
+                        key={photo.id}
+                        type="button"
+                        onClick={() => {
+                          if (isCenter) setLightboxIndex(index);
+                          else setActiveIndex(index);
+                        }}
+                        aria-label={
+                          isCenter
+                            ? `Open ${photo.caption || `photo ${index + 1}`} in full view`
+                            : `View ${photo.caption || `photo ${index + 1}`}`
+                        }
+                        initial={{
+                          x: slot.translateX * 1.15,
+                          scale: slot.scale * 0.9,
+                          opacity: 0,
+                        }}
+                        animate={{
+                          x: slot.translateX,
+                          scale: slot.scale,
+                          opacity: slot.opacity,
+                        }}
+                        exit={{
+                          opacity: 0,
+                          scale: 0.68,
+                          transition: { duration: 0.25 },
+                        }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 220,
+                          damping: 28,
+                          mass: 0.9,
+                        }}
+                        style={{ zIndex: slot.zIndex }}
+                        className={`absolute w-[225px] origin-center rounded-[3px] border border-gold/30 bg-white p-2.5 pb-8 text-center sm:w-[340px] sm:p-3.5 sm:pb-11 lg:w-[400px] ${
+                          isCenter
+                            ? 'cursor-zoom-in shadow-[0_22px_50px_-14px_rgba(40,39,36,0.35)]'
+                            : 'cursor-pointer shadow-[0_14px_30px_-14px_rgba(40,39,36,0.25)] hover:brightness-105'
+                        }`}
+                      >
+                        <div className="aspect-[4/3] w-full overflow-hidden bg-beige/40">
+                          <img
+                            src={photo.src}
+                            alt={photo.alt}
+                            loading={Math.abs(offset) <= 1 ? 'eager' : 'lazy'}
+                            decoding="async"
+                            draggable={false}
+                            className="h-full w-full object-cover transition-transform duration-500 ease-out"
+                          />
+                        </div>
 
-                      <div className="mt-2.5 flex min-h-[1.35rem] items-center justify-center px-2 sm:mt-3">
-                        {isCenter && (
-                          <span className="truncate font-serif text-base italic text-wine sm:text-lg">
+                        <div className="mt-2.5 flex min-h-[1.35rem] items-center justify-center px-2 sm:mt-3">
+                          <span
+                            className={`truncate font-serif text-base italic text-wine transition-opacity duration-300 sm:text-lg ${
+                              isCenter ? 'opacity-100' : 'opacity-0'
+                            }`}
+                          >
                             {photo.caption || `Moment ${index + 1}`}
                           </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </AnimatePresence>
               </div>
 
               {photos.length > 1 && (
@@ -395,19 +425,28 @@ export function GallerySection() {
             </>
           )}
 
-          <figure className="max-h-[86vh] max-w-4xl text-center">
-            <img
-              src={photos[lightboxIndex].src}
-              alt={photos[lightboxIndex].alt}
-              className="max-h-[75vh] w-auto rounded-lg border-4 border-white/95 object-contain shadow-2xl"
-            />
-            <figcaption className="mt-3 font-serif text-lg italic text-ivory/90">
-              {photos[lightboxIndex].caption || `Moment ${lightboxIndex + 1}`}
-              <span className="ml-3 font-sans text-xs not-italic tracking-widest text-ivory/65">
-                ({lightboxIndex + 1} / {photos.length})
-              </span>
-            </figcaption>
-          </figure>
+          <AnimatePresence mode="wait">
+            <motion.figure
+              key={photos[lightboxIndex].id}
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="max-h-[86vh] max-w-4xl text-center"
+            >
+              <img
+                src={photos[lightboxIndex].src}
+                alt={photos[lightboxIndex].alt}
+                className="max-h-[75vh] w-auto rounded-lg border-4 border-white/95 object-contain shadow-2xl"
+              />
+              <figcaption className="mt-3 font-serif text-lg italic text-ivory/90">
+                {photos[lightboxIndex].caption || `Moment ${lightboxIndex + 1}`}
+                <span className="ml-3 font-sans text-xs not-italic tracking-widest text-ivory/65">
+                  ({lightboxIndex + 1} / {photos.length})
+                </span>
+              </figcaption>
+            </motion.figure>
+          </AnimatePresence>
         </div>
       )}
     </section>
