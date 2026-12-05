@@ -15,7 +15,7 @@ export function EventsSection() {
     <section
       id="events"
       aria-label="Wedding Events"
-      className="bg-ivory py-20 sm:py-28"
+      className="scroll-mt-16 bg-ivory py-16 sm:py-24 lg:scroll-mt-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <SectionHeading

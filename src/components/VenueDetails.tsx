@@ -18,9 +18,9 @@ export function VenueDetails() {
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-gold/30 bg-ivory p-7 shadow-[0_10px_32px_-20px_rgba(73,59,50,0.18)] sm:p-10">
       <div>
-        <div className="inline-flex items-center gap-2 rounded-full border border-gold/35 bg-beige/45 px-3.5 py-1 text-xs font-medium uppercase tracking-[0.2em] text-wine">
-          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Ceremony &amp; Reception Venue</span>
+        <div className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-gold/35 bg-beige/45 px-3.5 py-1 text-[0.68rem] font-medium uppercase tracking-[0.16em] text-wine sm:text-xs sm:tracking-[0.2em]">
+          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Ceremony Venue</span>
         </div>
 
         <h3 className="mt-5 font-serif text-3xl font-medium text-wine sm:text-4xl">

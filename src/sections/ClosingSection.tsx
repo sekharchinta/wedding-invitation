@@ -40,8 +40,12 @@ export function ClosingSection() {
             {couple.brideName}
           </p>
 
-          <p className="mt-2 text-xs uppercase tracking-[0.26em] text-muted">
-            {invitation.displayDate} • {invitation.muhurthamTime}
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs uppercase tracking-[0.22em] text-muted sm:tracking-[0.26em]">
+            <span>{invitation.displayDate}</span>
+            <span className="hidden text-gold-muted sm:inline" aria-hidden="true">
+              •
+            </span>
+            <span>{invitation.muhurthamTime}</span>
           </p>
 
           <div className="mt-9">

@@ -10,7 +10,7 @@ export function HeroSection() {
     <section
       id="hero"
       aria-label="Wedding Invitation Hero"
-      className="relative flex min-h-[100svh] items-center overflow-hidden bg-ivory pt-20 pb-14 lg:pt-24 lg:pb-16"
+      className="relative flex min-h-[100svh] items-center overflow-hidden bg-ivory pt-[4.5rem] pb-10 sm:pt-20 sm:pb-14 lg:pt-24 lg:pb-16"
     >
       {/* Subtle warm radial atmosphere behind central invitation copy */}
       <div
@@ -22,9 +22,9 @@ export function HeroSection() {
       <PetalLayer />
 
       <div className="relative z-10 mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10">
-        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_minmax(350px,490px)_1fr] lg:gap-6 xl:gap-10">
+        <div className="grid grid-cols-1 items-center gap-4 sm:gap-6 lg:grid-cols-[1fr_minmax(350px,490px)_1fr] lg:gap-6 xl:gap-10">
           {/* Mobile / Tablet Paired Artwork Row */}
-          <div className="mx-auto grid w-full max-w-md grid-cols-2 items-end gap-3 lg:hidden">
+          <div className="mx-auto grid w-full max-w-sm grid-cols-2 items-end gap-2 sm:max-w-md sm:gap-4 lg:hidden">
             <motion.figure
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -39,7 +39,7 @@ export function HeroSection() {
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"
-                className="h-auto max-h-[210px] w-auto object-contain object-center mix-blend-multiply sm:max-h-[275px]"
+                className="h-auto max-h-[175px] w-auto object-contain object-center mix-blend-multiply sm:max-h-[250px]"
               />
             </motion.figure>
 
@@ -57,7 +57,7 @@ export function HeroSection() {
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"
-                className="h-auto max-h-[210px] w-auto object-contain object-center mix-blend-multiply sm:max-h-[275px]"
+                className="h-auto max-h-[175px] w-auto object-contain object-center mix-blend-multiply sm:max-h-[250px]"
               />
             </motion.figure>
           </div>
@@ -89,12 +89,12 @@ export function HeroSection() {
             className="mx-auto max-w-lg text-center"
           >
             {auspiciousInvocation && (
-              <p className="text-[0.65rem] font-medium uppercase tracking-[0.26em] text-gold-muted sm:text-[0.7rem]">
+              <p className="whitespace-nowrap text-[0.625rem] font-medium uppercase tracking-[0.12em] text-gold-muted sm:text-[0.7rem] sm:tracking-[0.24em]">
                 {auspiciousInvocation}
               </p>
             )}
 
-            <p className="mt-2 font-serif text-xl italic text-body sm:text-2xl">
+            <p className="mt-1.5 font-serif text-lg italic text-body sm:mt-2 sm:text-2xl">
               {invitation.titleText}
             </p>
 
@@ -103,36 +103,36 @@ export function HeroSection() {
               initial={{ scaleX: 0 }}
               animate={{ scaleX: 1 }}
               transition={{ duration: 0.9, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto my-3.5 h-px w-20 origin-center bg-gold/80"
+              className="mx-auto my-3 h-px w-16 origin-center bg-gold/80 sm:my-3.5 sm:w-20"
               aria-hidden="true"
             />
 
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-wine/90 sm:text-sm">
+            <p className="text-balance text-[0.75rem] font-semibold uppercase leading-snug tracking-[0.1em] text-wine/90 sm:text-sm sm:tracking-[0.16em]">
               {invitation.introductoryText}
             </p>
 
-            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted sm:text-sm">
+            <p className="mx-auto mt-1.5 max-w-md text-balance text-xs leading-relaxed text-muted sm:mt-2 sm:text-sm">
               {invitation.subheadingText}
             </p>
 
-            <h1 className="mt-5 font-serif text-4xl font-medium leading-[1.12] tracking-tight text-wine sm:text-5xl xl:text-[3.35rem]">
+            <h1 className="mt-4 font-serif text-[2.35rem] font-medium leading-[1.08] tracking-tight text-wine sm:mt-5 sm:text-5xl xl:text-[3.35rem]">
               <span className="block">
                 {couple.groomHonorific && (
-                  <span className="mr-1.5 text-xl font-normal italic text-body/80 sm:text-2xl">
+                  <span className="block text-sm font-normal italic tracking-normal text-muted sm:mr-2 sm:inline sm:text-2xl sm:text-body/80">
                     {couple.groomHonorific}
                   </span>
                 )}
                 {couple.groomName}
               </span>
               <span
-                className="my-1 block font-serif text-2xl font-normal italic text-gold-muted sm:my-1.5 sm:text-3xl"
+                className="my-1 block font-serif text-xl font-normal italic text-gold-muted sm:my-1.5 sm:text-3xl"
                 aria-label="with"
               >
                 with
               </span>
               <span className="block">
                 {couple.brideHonorific && (
-                  <span className="mr-1.5 text-xl font-normal italic text-body/80 sm:text-2xl">
+                  <span className="block text-sm font-normal italic tracking-normal text-muted sm:mr-2 sm:inline sm:text-2xl sm:text-body/80">
                     {couple.brideHonorific}
                   </span>
                 )}
@@ -141,14 +141,14 @@ export function HeroSection() {
             </h1>
 
             {couple.brideParents && (
-              <p className="mt-3 text-xs leading-relaxed text-muted sm:text-sm">
+              <p className="mx-auto mt-2.5 max-w-sm text-balance text-xs leading-relaxed text-muted sm:mt-3 sm:max-w-md sm:text-sm">
                 ({couple.brideParents}
                 {couple.brideOrigin ? `, ${couple.brideOrigin}` : ''})
               </p>
             )}
 
-            <div className="mt-5 inline-flex flex-col items-center border-y border-gold/45 px-5 py-2.5">
-              <span className="text-xs font-medium uppercase tracking-[0.24em] text-body sm:text-sm">
+            <div className="mt-4 inline-flex flex-col items-center border-y border-gold/45 px-4 py-2 sm:mt-5 sm:px-5 sm:py-2.5">
+              <span className="text-[0.72rem] font-medium uppercase tracking-[0.2em] text-body sm:text-sm sm:tracking-[0.24em]">
                 {invitation.displayDate}
               </span>
               <span className="mt-0.5 text-xs font-medium text-wine">
@@ -157,15 +157,15 @@ export function HeroSection() {
             </div>
 
             {invitation.lagnamDetails && (
-              <p className="mt-2.5 text-xs italic text-muted">
+              <p className="mt-2 text-balance text-[0.72rem] italic text-muted sm:mt-2.5 sm:text-xs">
                 ({invitation.lagnamDetails})
               </p>
             )}
 
-            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:mt-6 sm:flex-row">
               <a
                 href="#couple"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-wine px-7 py-3 text-xs font-medium uppercase tracking-[0.2em] text-ivory shadow-[0_10px_24px_-12px_rgba(116,47,53,0.65)] transition-all hover:bg-wine-dark"
+                className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-wine px-7 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-ivory shadow-[0_10px_24px_-12px_rgba(116,47,53,0.65)] transition-all hover:bg-wine-dark sm:min-h-[48px] sm:py-3"
               >
                 {invitation.ctaText}
               </a>

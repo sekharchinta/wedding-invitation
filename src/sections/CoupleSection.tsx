@@ -9,7 +9,7 @@ export function CoupleSection() {
     <section
       id="couple"
       aria-label="Couple Introduction"
-      className="border-t border-gold/20 bg-ivory py-20 sm:py-28"
+      className="scroll-mt-16 border-t border-gold/20 bg-ivory py-16 sm:py-24 lg:scroll-mt-20 lg:py-28"
     >
       <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
         <motion.div
@@ -45,7 +45,7 @@ export function CoupleSection() {
                 {couple.groomName}
               </h2>
               {couple.groomParents && (
-                <p className="mt-2 text-sm leading-relaxed text-muted">
+                <p className="mx-auto mt-2 max-w-xs text-balance text-sm leading-relaxed text-muted sm:max-w-none">
                   {couple.groomParents}
                 </p>
               )}
@@ -64,7 +64,7 @@ export function CoupleSection() {
                 {couple.brideName}
               </h2>
               {couple.brideParents && (
-                <p className="mt-2 text-sm leading-relaxed text-muted">
+                <p className="mx-auto mt-2 max-w-xs text-balance text-sm leading-relaxed text-muted sm:max-w-none">
                   {couple.brideParents}
                   {couple.brideOrigin && (
                     <span className="block">{couple.brideOrigin}</span>

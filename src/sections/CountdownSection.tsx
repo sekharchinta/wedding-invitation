@@ -10,7 +10,7 @@ export function CountdownSection() {
     <section
       id="countdown"
       aria-label="Wedding Countdown"
-      className="bg-charcoal py-20 text-ivory sm:py-28"
+      className="scroll-mt-16 bg-charcoal py-16 text-ivory sm:py-24 lg:scroll-mt-20 lg:py-28"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-10">
         <SectionHeading
