@@ -98,7 +98,7 @@ def main() -> int:
             print(f"Initial countdown: {initial_label}")
 
             # Wait for the 6-second countdown to finish and trigger celebration
-            page.locator("#countdown:has-text('The Celebration Has Begun')").wait_for(
+            page.locator("#countdown:has-text('Happy Married Life')").wait_for(
                 timeout=12000
             )
             assert page.locator("canvas[aria-hidden='true']").is_visible()

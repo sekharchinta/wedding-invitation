@@ -61,11 +61,11 @@ export function Countdown() {
         >
           <LotusMark className="mx-auto h-9 w-11 text-gold" />
 
-          <p className="mt-4 text-[0.68rem] font-medium uppercase tracking-[0.26em] text-gold/85">
-            Srirasthu • Subhamasthu
+          <p className="mt-4 text-[0.68rem] font-medium uppercase tracking-[0.24em] text-gold/85">
+            Srirasthu • Subhamasthu • Congratulations
           </p>
 
-          <p className="mt-2 font-serif text-3xl font-medium text-gold sm:text-4xl">
+          <p className="mt-2 font-serif text-3xl font-medium leading-snug text-gold sm:text-4xl">
             {weddingConfig.countdown.pastTitle}
           </p>
 

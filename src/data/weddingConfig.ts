@@ -164,8 +164,9 @@ export const weddingConfig: WeddingConfig = {
   countdown: {
     eyebrow: 'Counting the Moments',
     heading: 'Until the Sumuhurtham',
-    pastTitle: 'The Celebration Has Begun',
-    pastSubtitle: 'Thank you for blessing Jagadish & Padmini with your love and presence.',
+    pastTitle: 'Happy Married Life, Jagadish & Padmini!',
+    pastSubtitle:
+      'Heartfelt congratulations to the newlyweds — wishing you a lifetime of love, joy, and eternal blessings together.',
   },
 
   events: [
