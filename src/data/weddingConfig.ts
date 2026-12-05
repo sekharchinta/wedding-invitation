@@ -208,8 +208,7 @@ export const weddingConfig: WeddingConfig = {
     cityStateCountry: 'Konaseema District, Andhra Pradesh, India',
     landmark: 'Residence of Mr. Malladi Kanakaraju & Smt. Santha Kumari',
     dateTimeSummary: 'Saturday, 12 December 2026 • Dinner 6:00 PM • Sumuhurtham 8:26 PM',
-    mapsUrl:
-      'https://www.google.com/maps/search/?api=1&query=Antarvedi+Pallavapalem+Konaseema+Andhra+Pradesh+India',
+    mapsUrl: 'https://maps.app.goo.gl/ihg3H558iM73BAQS6',
     isPlaceholder: false,
   },
 
