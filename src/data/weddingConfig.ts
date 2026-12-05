@@ -173,18 +173,18 @@ export const weddingConfig: WeddingConfig = {
       id: 'prewedding',
       name: 'Pre-Wedding Ceremony',
       subtitle: 'Morning Traditions',
-      date: 'Saturday, 12 December 2026',
+      date: 'Friday, 11 December 2026',
       startTime: 'Morning',
       venue: 'At our residence, Antarvedi, Pallavapalem',
       description:
-        'Auspicious morning rituals and family blessings welcoming the wedding day.',
+        'Auspicious morning rituals and family blessings welcoming the wedding celebrations.',
       icon: 'leaf',
     },
     {
       id: 'haldi',
       name: 'Haldi Event',
       subtitle: 'Sacred Turmeric Blessing',
-      date: 'Saturday, 12 December 2026',
+      date: 'Friday, 11 December 2026',
       startTime: 'Morning (after Pre-Wedding Ceremony)',
       venue: 'At our residence, Antarvedi, Pallavapalem',
       description:
