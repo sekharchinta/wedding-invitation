@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "sync:gallery": "node scripts/sync-gallery.mjs"
+    "sync:gallery": "node scripts/sync-gallery.mjs",
+    "test:celebration": "/usr/bin/python3.10 scripts/test_celebration.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
