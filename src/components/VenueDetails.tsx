@@ -1,19 +1,10 @@
 import { Calendar, Compass, ExternalLink, MapPin } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
+import { getVenueDirectionsUrl } from '../lib/venue';
 
 export function VenueDetails() {
   const { venue } = weddingConfig;
-
-  const hasExplicitMap = Boolean(venue.mapsUrl && venue.mapsUrl.trim().length > 0);
-  const queryAddress = [venue.name, venue.address, venue.cityStateCountry]
-    .filter(Boolean)
-    .join(', ');
-
-  const mapHref = hasExplicitMap
-    ? venue.mapsUrl
-    : !venue.isPlaceholder && queryAddress
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryAddress)}`
-      : '';
+  const mapHref = getVenueDirectionsUrl();
 
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-gold/30 bg-ivory p-7 shadow-[0_10px_32px_-20px_rgba(73,59,50,0.18)] sm:p-10">
